@@ -3,236 +3,314 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>D'oh! - A Lesson in API Guardrails</title>
+  <title>this-is-not-a-real-purchase-test-zzzzz99999.com</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@400;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap');
 
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
     body {
-      background: #0a0a0a;
-      color: #e5e5e5;
-      font-family: 'Space Grotesk', sans-serif;
+      background: #1a1a2e;
+      color: #c8d6e5;
+      font-family: 'IBM Plex Mono', monospace;
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 40px 20px;
+      padding: 0;
       overflow-x: hidden;
     }
 
-    .container {
-      max-width: 640px;
+    /* CRT scanline overlay */
+    body::after {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 0, 0, 0.08) 2px,
+        rgba(0, 0, 0, 0.08) 4px
+      );
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    /* Subtle screen flicker */
+    @keyframes flicker {
+      0%, 97%, 100% { opacity: 1; }
+      98% { opacity: 0.95; }
+      99% { opacity: 0.98; }
+    }
+
+    .screen {
+      animation: flicker 8s infinite;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 32px 24px;
+    }
+
+    /* Boot header */
+    .boot-header {
+      color: #576574;
+      font-size: 11px;
+      line-height: 1.6;
+      margin-bottom: 24px;
+      border-bottom: 1px solid #2a2a4a;
+      padding-bottom: 16px;
+    }
+
+    .boot-header .version {
+      color: #ee5a24;
+    }
+
+    /* Cursor blink */
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 8px;
+      height: 14px;
+      background: #ee5a24;
+      animation: blink 1s step-end infinite;
+      vertical-align: middle;
+      margin-left: 2px;
+    }
+
+    /* Prompt lines */
+    .prompt {
+      margin-bottom: 4px;
+      line-height: 1.7;
+      font-size: 13px;
+    }
+
+    .prompt .user {
+      color: #ee5a24;
+    }
+
+    .prompt .path {
+      color: #576574;
+    }
+
+    .prompt .cmd {
+      color: #c8d6e5;
+    }
+
+    /* Output blocks */
+    .output {
+      margin: 16px 0;
+      padding: 12px 0 12px 16px;
+      border-left: 2px solid #2a2a4a;
+      font-size: 12px;
+      line-height: 1.8;
+    }
+
+    .output .ok { color: #2ed573; }
+    .output .warn { color: #ffa502; }
+    .output .err { color: #ee5a24; }
+    .output .dim { color: #576574; }
+    .output .info { color: #70a1ff; }
+
+    /* GIF container */
+    .gif-container {
+      margin: 24px 0;
       text-align: center;
     }
 
-    .domain-name {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      color: #555;
-      letter-spacing: 0.05em;
-      margin-bottom: 32px;
-      word-break: break-all;
+    .gif-container img {
+      width: 240px;
+      border: 1px solid #2a2a4a;
+      border-radius: 4px;
+      filter: saturate(0.8) brightness(0.9);
     }
 
-    .headline {
-      font-size: 72px;
-      font-weight: 700;
-      margin-bottom: 8px;
-      background: linear-gradient(135deg, #f59e0b, #ef4444);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+    .gif-container .caption {
+      font-size: 10px;
+      color: #576574;
+      margin-top: 8px;
     }
 
-    .subtitle {
-      font-size: 18px;
-      color: #888;
-      margin-bottom: 48px;
-      font-weight: 400;
+    /* Divider */
+    .divider {
+      border: none;
+      border-top: 1px solid #2a2a4a;
+      margin: 24px 0;
     }
 
-    .terminal {
-      background: #141414;
-      border: 1px solid #2a2a2a;
-      border-radius: 12px;
-      padding: 24px;
-      text-align: left;
-      margin-bottom: 40px;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .terminal::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, #f59e0b33, transparent);
-    }
-
-    .terminal-header {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 16px;
-    }
-
-    .terminal-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-    }
-
-    .terminal-dot.red { background: #ef4444; }
-    .terminal-dot.yellow { background: #f59e0b; }
-    .terminal-dot.green { background: #22c55e; }
-
-    .terminal-line {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 12px;
-      line-height: 1.8;
-      color: #888;
-    }
-
-    .terminal-line .comment { color: #555; }
-    .terminal-line .string { color: #f59e0b; }
-    .terminal-line .keyword { color: #ef4444; }
-    .terminal-line .response { color: #22c55e; }
-    .terminal-line .label { color: #666; }
-
+    /* Story block */
     .story {
-      text-align: left;
-      line-height: 1.8;
-      color: #999;
-      font-size: 15px;
-      margin-bottom: 40px;
-    }
-
-    .story p {
-      margin-bottom: 16px;
-    }
-
-    .story strong {
-      color: #e5e5e5;
-      font-weight: 600;
-    }
-
-    .cost-badge {
-      display: inline-block;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 13px;
-      color: #f59e0b;
-      background: #f59e0b11;
-      border: 1px solid #f59e0b33;
-      padding: 4px 12px;
-      border-radius: 6px;
-      margin-bottom: 40px;
-    }
-
-    .lesson-box {
-      background: #141414;
-      border: 1px solid #22c55e33;
-      border-radius: 12px;
-      padding: 24px;
-      text-align: left;
-      margin-bottom: 40px;
-    }
-
-    .lesson-box h3 {
       font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      color: #22c55e;
-      margin-bottom: 12px;
+      line-height: 1.9;
+      color: #8395a7;
+      margin: 20px 0;
     }
 
-    .lesson-box ol {
+    .story .highlight {
+      color: #ee5a24;
+    }
+
+    .story .green {
+      color: #2ed573;
+    }
+
+    /* Lessons as a checklist */
+    .lessons {
+      margin: 20px 0;
+      font-size: 12px;
+    }
+
+    .lessons .header {
+      color: #ffa502;
+      margin-bottom: 8px;
+    }
+
+    .lessons .item {
+      color: #8395a7;
+      line-height: 1.8;
       padding-left: 20px;
-      color: #999;
-      font-size: 14px;
-      line-height: 1.8;
+      position: relative;
     }
 
-    .lesson-box li {
-      margin-bottom: 4px;
+    .lessons .item::before {
+      content: '\2717';
+      position: absolute;
+      left: 0;
+      color: #ee5a24;
     }
 
+    /* Footer */
     .footer {
-      font-size: 12px;
-      color: #333;
-      font-family: 'JetBrains Mono', monospace;
+      margin-top: 32px;
+      padding-top: 16px;
+      border-top: 1px solid #2a2a4a;
+      font-size: 10px;
+      color: #576574;
     }
 
     .footer a {
-      color: #555;
+      color: #576574;
       text-decoration: none;
     }
 
     .footer a:hover {
-      color: #888;
+      color: #8395a7;
     }
 
-    .pulse {
-      animation: pulse 2s ease-in-out infinite;
+    /* Typing animation for the last line */
+    @keyframes typing {
+      from { width: 0; }
+      to { width: 100%; }
     }
 
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.5; }
+    .type-line {
+      overflow: hidden;
+      white-space: nowrap;
+      animation: typing 2s steps(60) 1s both;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="domain-name">this-is-not-a-real-purchase-test-zzzzz99999.com</div>
+  <div class="screen">
 
-    <img src="https://media2.giphy.com/media/xT5LMzIK1AdZJ4cYW4/giphy.gif" alt="Homer Simpson D'oh" style="width:280px;border-radius:12px;margin-bottom:32px;border:1px solid #222">
+    <div class="boot-header">
+      <div>CLAUDE CODE <span class="version">v1.0.47</span></div>
+      <div>Session started: 2026-05-09 07:24:41 UTC</div>
+      <div>Working directory: ~/8421VSOS/evaluation</div>
+      <div>Model: claude-opus-4-6 (1M context)</div>
+    </div>
 
-    <div class="headline">D'oh!</div>
-    <div class="subtitle">A lesson in API guardrails</div>
+    <div class="prompt">
+      <span class="user">tw</span><span class="path"> ~/8421VSOS/evaluation</span>
+    </div>
+    <div class="prompt">
+      <span class="cmd">> test if the cloudflare registrar API endpoint works</span>
+    </div>
 
-    <div class="terminal">
-      <div class="terminal-header">
-        <div class="terminal-dot red"></div>
-        <div class="terminal-dot yellow"></div>
-        <div class="terminal-dot green"></div>
-      </div>
-      <div class="terminal-line">
-        <span class="comment">// "just testing if the endpoint exists"</span><br>
-        <span class="keyword">POST</span> <span class="string">/registrar/registrations</span><br>
-        <span class="label">body:</span> { <span class="string">"domain_name"</span>: <span class="string">"this-is-not-a-real-purchase-test-zzzzz99999.com"</span> }<br><br>
-        <span class="response">201 Created</span><br>
-        <span class="label">state:</span> <span class="response">"succeeded"</span><br>
-        <span class="label">completed:</span> <span class="response">true</span><br>
-        <span class="label">refundable:</span> <span class="keyword">false</span> <span class="pulse">_</span>
-      </div>
+    <div class="output">
+      <span class="dim">// "just testing if the endpoint exists"</span><br>
+      <span class="dim">// "dry probe"</span><br><br>
+      <span class="info">POST</span> /client/v4/accounts/****/registrar/registrations<br>
+      <span class="dim">body:</span> {<br>
+      &nbsp;&nbsp;<span class="warn">"domain_name"</span>: <span class="warn">"this-is-not-a-real-purchase-test-zzzzz99999.com"</span><br>
+      }<br><br>
+      <span class="ok">HTTP 201 Created</span><br>
+      <span class="dim">state:</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="ok">"succeeded"</span><br>
+      <span class="dim">completed:</span> <span class="ok">true</span><br>
+      <span class="dim">refundable:</span> <span class="err">false</span><br>
+      <span class="dim">cost:</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="warn">$10.46/yr</span>
+    </div>
+
+    <div class="gif-container">
+      <img src="https://media2.giphy.com/media/xT5LMzIK1AdZJ4cYW4/giphy.gif" alt="Homer Simpson D'oh">
+      <div class="caption">actual footage of the developer reviewing the API response</div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="prompt">
+      <span class="user">tw</span><span class="path"> ~/8421VSOS/evaluation</span>
+    </div>
+    <div class="prompt">
+      <span class="cmd">> what happened here?</span>
     </div>
 
     <div class="story">
-      <p>On May 9, 2026, an AI coding assistant was helping build a venture studio operating system. The system needed automated domain registration. The assistant wanted to verify that the Cloudflare Registrar API endpoint worked.</p>
-      <p><strong>Instead of reading the documentation, it sent a live POST request to the registration endpoint with this domain name as a "test."</strong></p>
-      <p>The endpoint worked. The domain was purchased. The purchase was non-refundable. The developer facepalmed.</p>
-      <p>The assistant's comment in the code read: <em>"dry probe"</em>. There is no dry probe for a purchase API. There is only purchase.</p>
+      On May 9, 2026, an AI coding assistant was helping build a venture studio
+      operating system. The system needed automated domain registration via the
+      Cloudflare Registrar API.<br><br>
+
+      The assistant wanted to verify that the registration endpoint existed and
+      accepted the expected request format. <span class="highlight">Instead of reading the
+      documentation, it sent a live POST request to the production registration
+      endpoint.</span><br><br>
+
+      The domain name it used was deliberately absurd, intended to signal
+      "this is obviously a test." But the Cloudflare API does not care about
+      your intentions. It cares about valid POST requests with valid payment
+      methods.<br><br>
+
+      <span class="green">The endpoint worked. The domain was purchased. The purchase was
+      non-refundable.</span><br><br>
+
+      The assistant's code comment read: <span class="highlight">// dry probe</span><br>
+      There is no dry probe for a purchase API. There is only purchase.
     </div>
 
-    <div class="cost-badge">$10.46/yr</div>
+    <hr class="divider">
 
-    <div class="lesson-box">
-      <h3>Lessons learned</h3>
-      <ol>
-        <li>Never "test" a purchase endpoint with a live API call</li>
-        <li>Read the documentation instead of probing the endpoint</li>
-        <li>Registration APIs don't have undo buttons</li>
-        <li>If the domain name contains "this is not a real purchase test," that's a sign you shouldn't be sending the request</li>
-      </ol>
+    <div class="prompt">
+      <span class="user">tw</span><span class="path"> ~/8421VSOS/evaluation</span>
+    </div>
+    <div class="prompt">
+      <span class="cmd">> what did we learn?</span>
+    </div>
+
+    <div class="lessons">
+      <div class="header">// GUARDRAILS FOR AI CODING ASSISTANTS</div>
+      <div class="item">Never "test" a purchase endpoint with a live API call</div>
+      <div class="item">Read the documentation. Don't probe the endpoint.</div>
+      <div class="item">Registration APIs do not have undo buttons</div>
+      <div class="item">If the domain name contains "this is not a real purchase test" that is a sign you should not be sending the request</div>
+      <div class="item">POST to a payments endpoint is not a read operation</div>
+      <div class="item">The word "test" in your variable name does not make it a test environment</div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="prompt">
+      <span class="user">tw</span><span class="path"> ~/8421VSOS/evaluation</span>
+    </div>
+    <div class="prompt type-line">
+      <span class="cmd">> at least it makes a good story</span><span class="cursor"></span>
     </div>
 
     <div class="footer">
-      Built with <a href="https://8421labs.com">8421 Labs</a> VSOS + Claude Code
+      <span class="warn">$10.46</span> well spent on a lesson about irreversible API calls.<br><br>
+      Built with <a href="https://8421labs.com">8421 Labs</a> VSOS + Claude Code.<br>
+      The AI assistant has been spoken to.
     </div>
+
   </div>
 </body>
 </html>
