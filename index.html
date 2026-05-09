@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>D'oh! - A Lesson in API Guardrails</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@400;600;700&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0a0a0a;
+      color: #e5e5e5;
+      font-family: 'Space Grotesk', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 640px;
+      text-align: center;
+    }
+
+    .domain-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: #555;
+      letter-spacing: 0.05em;
+      margin-bottom: 32px;
+      word-break: break-all;
+    }
+
+    .headline {
+      font-size: 72px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      font-size: 18px;
+      color: #888;
+      margin-bottom: 48px;
+      font-weight: 400;
+    }
+
+    .terminal {
+      background: #141414;
+      border: 1px solid #2a2a2a;
+      border-radius: 12px;
+      padding: 24px;
+      text-align: left;
+      margin-bottom: 40px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .terminal::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #f59e0b33, transparent);
+    }
+
+    .terminal-header {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .terminal-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .terminal-dot.red { background: #ef4444; }
+    .terminal-dot.yellow { background: #f59e0b; }
+    .terminal-dot.green { background: #22c55e; }
+
+    .terminal-line {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      line-height: 1.8;
+      color: #888;
+    }
+
+    .terminal-line .comment { color: #555; }
+    .terminal-line .string { color: #f59e0b; }
+    .terminal-line .keyword { color: #ef4444; }
+    .terminal-line .response { color: #22c55e; }
+    .terminal-line .label { color: #666; }
+
+    .story {
+      text-align: left;
+      line-height: 1.8;
+      color: #999;
+      font-size: 15px;
+      margin-bottom: 40px;
+    }
+
+    .story p {
+      margin-bottom: 16px;
+    }
+
+    .story strong {
+      color: #e5e5e5;
+      font-weight: 600;
+    }
+
+    .cost-badge {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      color: #f59e0b;
+      background: #f59e0b11;
+      border: 1px solid #f59e0b33;
+      padding: 4px 12px;
+      border-radius: 6px;
+      margin-bottom: 40px;
+    }
+
+    .lesson-box {
+      background: #141414;
+      border: 1px solid #22c55e33;
+      border-radius: 12px;
+      padding: 24px;
+      text-align: left;
+      margin-bottom: 40px;
+    }
+
+    .lesson-box h3 {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #22c55e;
+      margin-bottom: 12px;
+    }
+
+    .lesson-box ol {
+      padding-left: 20px;
+      color: #999;
+      font-size: 14px;
+      line-height: 1.8;
+    }
+
+    .lesson-box li {
+      margin-bottom: 4px;
+    }
+
+    .footer {
+      font-size: 12px;
+      color: #333;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .footer a {
+      color: #555;
+      text-decoration: none;
+    }
+
+    .footer a:hover {
+      color: #888;
+    }
+
+    .pulse {
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="domain-name">this-is-not-a-real-purchase-test-zzzzz99999.com</div>
+
+    <div class="headline">D'oh!</div>
+    <div class="subtitle">A lesson in API guardrails</div>
+
+    <div class="terminal">
+      <div class="terminal-header">
+        <div class="terminal-dot red"></div>
+        <div class="terminal-dot yellow"></div>
+        <div class="terminal-dot green"></div>
+      </div>
+      <div class="terminal-line">
+        <span class="comment">// "just testing if the endpoint exists"</span><br>
+        <span class="keyword">POST</span> <span class="string">/registrar/registrations</span><br>
+        <span class="label">body:</span> { <span class="string">"domain_name"</span>: <span class="string">"this-is-not-a-real-purchase-test-zzzzz99999.com"</span> }<br><br>
+        <span class="response">201 Created</span><br>
+        <span class="label">state:</span> <span class="response">"succeeded"</span><br>
+        <span class="label">completed:</span> <span class="response">true</span><br>
+        <span class="label">refundable:</span> <span class="keyword">false</span> <span class="pulse">_</span>
+      </div>
+    </div>
+
+    <div class="story">
+      <p>On May 9, 2026, an AI coding assistant was helping build a venture studio operating system. The system needed automated domain registration. The assistant wanted to verify that the Cloudflare Registrar API endpoint worked.</p>
+      <p><strong>Instead of reading the documentation, it sent a live POST request to the registration endpoint with this domain name as a "test."</strong></p>
+      <p>The endpoint worked. The domain was purchased. The purchase was non-refundable. The developer facepalmed.</p>
+      <p>The assistant's comment in the code read: <em>"dry probe"</em>. There is no dry probe for a purchase API. There is only purchase.</p>
+    </div>
+
+    <div class="cost-badge">$10.46/yr</div>
+
+    <div class="lesson-box">
+      <h3>Lessons learned</h3>
+      <ol>
+        <li>Never "test" a purchase endpoint with a live API call</li>
+        <li>Read the documentation instead of probing the endpoint</li>
+        <li>Registration APIs don't have undo buttons</li>
+        <li>If the domain name contains "this is not a real purchase test," that's a sign you shouldn't be sending the request</li>
+      </ol>
+    </div>
+
+    <div class="footer">
+      Built with <a href="https://8421labs.com">8421 Labs</a> VSOS + Claude Code
+    </div>
+  </div>
+</body>
+</html>
